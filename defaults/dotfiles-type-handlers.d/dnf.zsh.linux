@@ -1,0 +1,40 @@
+function dnf_install_upgrade_packages() {
+  if [[ "Linux" != "$(uname)" ]] || ! command -v dnf &> /dev/null; then
+    return
+  fi
+
+  dnf_upgrade_packages
+  dnf_install_packages
+}
+
+function dnf_upgrade_packages() {
+  run "updating dnf metadata" "sudo dnf makecache"
+  run "upgrading dnf packages" "sudo dnf upgrade -y"
+}
+
+function dnf_packages() {
+  for rpmfile in ${(f)"$(dotfiles_find_installer install.rpm)"}; do
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      [[ -z "$line" || "$line" == \#* ]] && continue
+      print -r -- "$line"
+    done < "$rpmfile"
+  done
+}
+
+function dnf_install_packages() {
+  typeset -U packages
+  packages=(${(f)"$(dnf_packages)"})
+  local missing_packages=()
+  for package in "${packages[@]}"; do
+    [[ -z "$package" ]] && continue
+    if ! rpm -q --quiet "$package"; then
+      missing_packages+=("$package")
+    fi
+  done
+
+  if [ ${#missing_packages[@]} -gt 0 ]; then
+    run "installing via dnf (${(j:, :)missing_packages})" "sudo dnf install -y ${missing_packages[*]}"
+  fi
+}
+
+dnf_install_upgrade_packages
