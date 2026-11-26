@@ -37,6 +37,10 @@ function run_installers() {
     npm_install_upgrade_formulas
   fi
 
+  for type_handler in ${(f)"$(dotfiles_type_handlers_find \*.zsh)"}; do
+    source "$type_handler"
+  done
+
   dotfiles_find_installer install.sh | while read installer ; do run "running ${installer}" "${installer}" ; done
 
   for file_source in ${(f)"$(dotfiles_find_installer install.open)"}; do

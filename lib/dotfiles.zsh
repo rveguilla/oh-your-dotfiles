@@ -67,8 +67,34 @@ function dotfiles_find_ignore() {
   done
 }
 
+function dotfiles_type_handlers() {
+  find -L $(dotfiles) -type d -name 'dotfiles-type-handlers.d'
+}
+
+function dotfiles_type_handlers_find() {
+  local handler_dirs=("${(@f)$(dotfiles_type_handlers)}")
+  handler_dirs=(${handler_dirs:#})
+  if [ ${#handler_dirs[@]} -eq 0 ]; then
+    return
+  fi
+  local arch=$(uname -m)
+  local os=$(uname -s | tr '[:upper:]' '[:lower:]')
+  local arch_native="$arch"
+  if [[ "Darwin" == "$(uname)" ]]; then
+    if sysctl -n machdep.cpu.brand_string | grep "Apple" > /dev/null; then
+      arch_native="arm64"
+    fi
+  fi
+  if [ "$arch_native" = "$arch" ]; then
+    find -L "${handler_dirs[@]}" -type f \( -name "$1" -o -name "$1.${os}" -o -name "$1.${arch}" -o -name "$1.${arch}-native" -o -name "$1.${os}-${arch}" -o -name "$1.${os}-${arch}-native" \) | sort
+  else
+    find -L "${handler_dirs[@]}" -type f \( -name "$1.${arch}" -o -name "$1.${os}-${arch}" \) | sort
+  fi
+}
+
 function dotfiles_ignored() {
   find -L $(dotfiles) -type f -name ".dotfiles_ignore" -exec dirname {} \; | sed 's#$#/*#'
+  find -L $(dotfiles) -type d -name "dotfiles-type-handlers.d" | sed 's#$#/*#'
   for dotfile in $(dotfiles); do
     echo "$dotfile/bin/*"
     echo "$dotfile/.*"
