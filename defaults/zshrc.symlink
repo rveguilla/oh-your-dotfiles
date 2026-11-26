@@ -53,11 +53,16 @@ DEFAULT_USER=$(whoami)
 DISABLE_AUTO_UPDATE="true"
 
 # configure plugins
+xargs_opts=()
+if [[ "Linux" == "$(uname)" ]]; then
+  xargs_opts=(-r)
+fi
 plugins=("${(@f)$(
-find $(dotfiles) -maxdepth 1 -not -name '.git' -type d -exec basename {} \; | awk -v zsh=${ZSH} '{print zsh"/plugins/"$1}' | xargs ls -d 2>/dev/null | xargs -n 1 basename | sort | uniq
+find $(dotfiles) -maxdepth 1 -not -name '.git' -type d -exec basename {} \; | awk -v zsh=${ZSH} '{print zsh"/plugins/"$1}' | xargs ls -d 2>/dev/null | xargs "${xargs_opts[@]}" -n 1 basename | sort | uniq
 
 find $(dotfiles) -maxdepth 2 -name oh-my-zsh.plugins -exec cat {} \; -exec echo \;
 )}")
+unset xargs_opts
 
 for file in ${(M)config_files:#*/oh-my-zsh.zsh}
 do
