@@ -163,24 +163,32 @@ function dotfiles_install() {
     fi
   done
 
+  # fonts
+  local fonts_dir=""
+  case "$(uname)" in
+    Darwin )
+      fonts_dir="$HOME/Library/Fonts" ;;
+    Linux )
+      fonts_dir="$HOME/.local/share/fonts" ;;
+  esac
+  if [ -n "$fonts_dir" ]; then
+    local installed_fonts=false
+    for ext in otf ttf ttc; do
+      for file_source in ${(f)"$(dotfiles_find \*.$ext)"}; do
+        file_dest="$fonts_dir/$(basename "$file_source")"
+        install_file copy "$file_source" "$file_dest"
+        installed_fonts=true
+      done
+    done
+    if [[ "Linux" == "$(uname)" && "$installed_fonts" == "true" ]] && command -v fc-cache &> /dev/null; then
+      run "updating font cache" "fc-cache --force"
+    fi
+  fi
+
   if [[ "Darwin" == "$(uname)" ]]; then
     # preferences
     for file_source in ${(f)"$(dotfiles_find \*.plist)"}; do
       file_dest="$HOME/Library/Preferences/$(basename "$file_source")"
-      install_file copy "$file_source" "$file_dest"
-    done
-
-    # fonts
-    for file_source in ${(f)"$(dotfiles_find \*.otf)"}; do
-      file_dest="$HOME/Library/Fonts/$(basename "$file_source")"
-      install_file copy "$file_source" "$file_dest"
-    done
-    for file_source in ${(f)"$(dotfiles_find \*.ttf)"}; do
-      file_dest="$HOME/Library/Fonts/$(basename "$file_source")"
-      install_file copy "$file_source" "$file_dest"
-    done
-    for file_source in ${(f)"$(dotfiles_find \*.ttc)"}; do
-      file_dest="$HOME/Library/Fonts/$(basename "$file_source")"
       install_file copy "$file_source" "$file_dest"
     done
 
