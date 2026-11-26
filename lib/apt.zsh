@@ -1,4 +1,7 @@
 apt_install_upgrade() {
+  if [[ "Linux" != "$(uname)" ]] || ! command -v apt &> /dev/null; then
+    return
+  fi
   run "updating apt indexes" "sudo apt update"
   local apt_upgradable=$(apt list --upgradeable)
   local apt_packages=()
